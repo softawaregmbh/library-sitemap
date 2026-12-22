@@ -7,6 +7,9 @@ using System.Xml.Linq;
 
 namespace softaware.Sitemap
 {
+    /// <summary>
+    /// Collects URLs and generates a sitemap XML from them (see https://www.sitemaps.org).
+    /// </summary>
     public sealed class Sitemap
     {
         /// <summary>
@@ -21,9 +24,15 @@ namespace softaware.Sitemap
 
         private readonly List<SitemapNode> nodes = new List<SitemapNode>();
 
+        /// <summary>
+        /// Adds a single URL to the sitemap.
+        /// </summary>
         public void AddNode(SitemapNode node)
             => this.nodes.Add(node ?? throw new ArgumentNullException(nameof(node)));
 
+        /// <summary>
+        /// Adds multiple URLs to the sitemap.
+        /// </summary>
         public void AddNodes(IEnumerable<SitemapNode> nodes)
         {
             // Validate before adding, so that either all nodes are added or none.
@@ -36,6 +45,9 @@ namespace softaware.Sitemap
             this.nodes.AddRange(newNodes);
         }
 
+        /// <summary>
+        /// The number of URLs in the sitemap.
+        /// </summary>
         public int Count => this.nodes.Count;
 
         /// <summary>

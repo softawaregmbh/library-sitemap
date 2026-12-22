@@ -4,17 +4,26 @@ using System.Collections.Generic;
 
 namespace softaware.Sitemap
 {
+    /// <summary>
+    /// A single URL of a sitemap.
+    /// </summary>
     public sealed class SitemapNode
     {
         private string url;
         private decimal? priority;
 
+        /// <summary>
+        /// Creates a node for the given URL.
+        /// </summary>
         /// <param name="url">An absolute http or https URL.</param>
         public SitemapNode(string url)
         {
             this.url = SitemapUrl.Validate(url, nameof(url));
         }
 
+        /// <summary>
+        /// How frequently the page is likely to change.
+        /// </summary>
         public SitemapFrequency? Frequency { get; set; }
 
         /// <summary>
@@ -43,8 +52,15 @@ namespace softaware.Sitemap
             set => this.url = SitemapUrl.Validate(value, nameof(value));
         }
 
+        /// <summary>
+        /// The localized versions of the page, as absolute http or https URLs.
+        /// </summary>
         public IEnumerable<(string Language, string Url)> Alternates { get; set; } = new List<(string, string)>();
 
+        /// <summary>
+        /// Creates the nodes for all localized versions of a page.
+        /// Each node gets all versions (including itself) as <see cref="Alternates"/>.
+        /// </summary>
         public static IEnumerable<SitemapNode> FromLocalized(IEnumerable<LocalizedSitemapNode> nodes)
         {
             // Enumerate only once: a lazy enumerable could create new node instances each time.
@@ -58,6 +74,10 @@ namespace softaware.Sitemap
             return localizedNodes.Select(n => n.Node).ToList();
         }
 
+        /// <summary>
+        /// Creates one node per language for a page.
+        /// Each node gets all versions (including itself) as <see cref="Alternates"/>.
+        /// </summary>
         public static IEnumerable<SitemapNode> FromLocalized(IEnumerable<string> languages, Func<string, SitemapNode> nodeSelector)
         {
             var urls = languages
