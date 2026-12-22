@@ -11,15 +11,14 @@
 		<PackageProjectUrl>https://github.com/softawaregmbh/library-sitemap</PackageProjectUrl>
 		<RootNamespace>softaware.Sitemap</RootNamespace>
 		<AssemblyName>softaware.Sitemap</AssemblyName>
-		<Version>3.0.0</Version>
+		<!-- The release workflow sets the version from the git tag. -->
+		<Version>0.0.0-dev</Version>
 		<PackageId>softaware.Sitemap</PackageId>
 		<PackageIconUrl>https://secure.gravatar.com/avatar/d441f5a5514d2afce7da518a89f028d0?s=512</PackageIconUrl>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<EmbedUntrackedSources>true</EmbedUntrackedSources>
 		<AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
-		<FileVersion>3.0.0.0</FileVersion>
-		<AssemblyVersion>3.0.0.0</AssemblyVersion>
 	</PropertyGroup>
 
 </Project>

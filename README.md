@@ -76,3 +76,6 @@ These cases now throw an exception:
 The output changes in two cases:
 - `Priority` is no longer rounded to one decimal place (`0.25` was written as `0.3`).
 - International domain names are written as Punycode instead of being percent-encoded.
+
+## Releasing
+Publish a [GitHub release](https://github.com/softawaregmbh/library-sitemap/releases/new) with a tag like `v3.0.0` on `main`. The release workflow runs the tests and publishes the package with this version to nuget.org.
