@@ -152,5 +152,107 @@ namespace softaware.Sitemap.Test
             Assert.Equal(expected, urlElement.Elements().Single(e => e.Name.LocalName == "loc").Value);
             Assert.Equal(expected, urlElement.Elements().Single(e => e.Name.LocalName == "link").Attribute("href")!.Value);
         }
+
+        [Theory]
+        [InlineData("/foo")]
+        [InlineData("foo")]
+        [InlineData("//www.example.com/foo")]
+        [InlineData("ftp://www.example.com")]
+        [InlineData("file:///foo")]
+        [InlineData(" https://www.example.com")]
+        public void NonAbsoluteHttpUrlThrows_Test(string url)
+        {
+            Assert.Equal("url", Assert.Throws<ArgumentException>(() => new SitemapNode(url)).ParamName);
+
+            var node = new SitemapNode("https://www.example.com");
+            Assert.Throws<ArgumentException>(() => node.Url = url);
+            Assert.Equal("https://www.example.com", node.Url);
+
+            var sitemap = new Sitemap();
+            sitemap.AddNode(new SitemapNode("https://www.example.com")
+            {
+                Alternates = new List<(string, string)> { ("de", url) }
+            });
+            Assert.Throws<InvalidOperationException>(() => sitemap.GenerateSitemap());
+        }
+
+        [Theory]
+        [InlineData("https://k\u00fcche.at", "https://xn--kche-0ra.at")]
+        [InlineData("https://www.k\u00fcche.at:8080/k\u00fcche?q=\u00fc", "https://www.xn--kche-0ra.at:8080/k%C3%BCche?q=%C3%BC")]
+        [InlineData("HTTPS://user@k\u00fcche.at/a@b", "HTTPS://user@xn--kche-0ra.at/a@b")]
+        [InlineData("http://www.example.com/k\u00fcche", "http://www.example.com/k%C3%BCche")]
+        [InlineData("http://[::1]:5000/a", "http://[::1]:5000/a")]
+        public void InternationalDomainNamesAreConvertedToPunycode_Test(string url, string expected)
+        {
+            var sitemap = new Sitemap();
+            sitemap.AddNode(new SitemapNode(url));
+
+            Assert.Equal(expected, GetSingleValue(sitemap, "loc"));
+        }
+
+        [Theory]
+        [InlineData("0", "0.0")]
+        [InlineData("0.25", "0.25")]
+        [InlineData("0.5", "0.5")]
+        [InlineData("1", "1.0")]
+        public void PriorityIsNotRounded_Test(string priority, string expected)
+        {
+            var sitemap = new Sitemap();
+            sitemap.AddNode(new SitemapNode("https://www.example.com")
+            {
+                Priority = decimal.Parse(priority, CultureInfo.InvariantCulture)
+            });
+
+            Assert.Equal(expected, GetSingleValue(sitemap, "priority"));
+        }
+
+        [Fact]
+        public void PriorityOutOfRangeThrows_Test()
+        {
+            var node = new SitemapNode("https://www.example.com") { Priority = 0.5m };
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => node.Priority = -0.1m);
+            Assert.Throws<ArgumentOutOfRangeException>(() => node.Priority = 1.1m);
+            Assert.Equal(0.5m, node.Priority);
+
+            node.Priority = null;
+            Assert.Null(node.Priority);
+        }
+
+        [Fact]
+        public void AddingNullThrows_Test()
+        {
+            var sitemap = new Sitemap();
+
+            Assert.Throws<ArgumentNullException>(() => sitemap.AddNode(null!));
+            Assert.Throws<ArgumentException>(() => sitemap.AddNodes(new[] { new SitemapNode("https://www.example.com"), null! }));
+            Assert.Equal(0, sitemap.Count);
+        }
+
+        [Fact]
+        public void NodeCountIsLimited_Test()
+        {
+            var sitemap = new Sitemap();
+            sitemap.AddNodes(Enumerable.Repeat(new SitemapNode("https://www.example.com"), Sitemap.MaxNodeCount));
+            sitemap.GenerateSitemap();
+
+            sitemap.AddNode(new SitemapNode("https://www.example.com"));
+            Assert.Throws<InvalidOperationException>(() => sitemap.GenerateSitemap());
+        }
+
+        [Fact]
+        public void SizeIsLimited_Test()
+        {
+            var node = new SitemapNode("https://www.example.com/" + new string('a', 60_000));
+            var sitemap = new Sitemap();
+            sitemap.AddNodes(Enumerable.Repeat(node, 800));
+            sitemap.GenerateSitemap();
+
+            sitemap.AddNodes(Enumerable.Repeat(node, 100));
+            Assert.Throws<InvalidOperationException>(() => sitemap.GenerateSitemap());
+        }
+
+        private static string GetSingleValue(Sitemap sitemap, string elementName)
+            => XDocument.Parse(sitemap.GenerateSitemap()).Descendants().Single(e => e.Name.LocalName == elementName).Value;
     }
 }

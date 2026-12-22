@@ -6,20 +6,43 @@ namespace softaware.Sitemap
 {
     public sealed class SitemapNode
     {
+        private string url;
+        private decimal? priority;
+
+        /// <param name="url">An absolute http or https URL.</param>
         public SitemapNode(string url)
         {
-            if (string.IsNullOrWhiteSpace(url))
-            {
-                throw new ArgumentNullException(nameof(url), "The URL must not be null or empty.");
-            }
-
-            this.Url = url;
+            this.url = SitemapUrl.Validate(url, nameof(url));
         }
 
         public SitemapFrequency? Frequency { get; set; }
+
+        /// <summary>
+        /// The date of the last modification.
+        /// Values with <see cref="DateTimeKind.Unspecified"/> are treated as UTC.
+        /// </summary>
         public DateTime? LastModified { get; set; }
-        public decimal? Priority { get; set; }
-        public string Url { get; set; }
+
+        /// <summary>
+        /// The priority of this URL relative to other URLs of the site, from 0.0 to 1.0.
+        /// </summary>
+        public decimal? Priority
+        {
+            get => this.priority;
+            set => this.priority = value < 0 || value > 1
+                ? throw new ArgumentOutOfRangeException(nameof(value), value, "The priority must be between 0.0 and 1.0.")
+                : value;
+        }
+
+        /// <summary>
+        /// The absolute http or https URL. It may already be encoded.
+        /// </summary>
+        public string Url
+        {
+            get => this.url;
+            set => this.url = SitemapUrl.Validate(value, nameof(value));
+        }
+
         public IEnumerable<(string Language, string Url)> Alternates { get; set; } = new List<(string, string)>();
 
         public static IEnumerable<SitemapNode> FromLocalized(IEnumerable<LocalizedSitemapNode> nodes)
