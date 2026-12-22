@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace softaware.Sitemap
@@ -31,10 +32,10 @@ namespace softaware.Sitemap
             {
                 XElement urlElement = new XElement(
                     xmlns + "url",
-                    new XElement(xmlns + "loc", Uri.EscapeUriString(node.Url)),
+                    new XElement(xmlns + "loc", EscapeUrl(node.Url)),
                     node.LastModified == null ? null : new XElement(
                         xmlns + "lastmod",
-                        node.LastModified.Value.ToLocalTime().ToString("yyyy-MM-ddTHH:mm:sszzz")),
+                        node.LastModified.Value.ToLocalTime().ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture)),
                     node.Frequency == null ? null : new XElement(
                         xmlns + "changefreq",
                         node.Frequency.Value.ToString().ToLowerInvariant()),
@@ -45,7 +46,7 @@ namespace softaware.Sitemap
                         xhtml + "link",
                         new XAttribute("rel", "alternate"),
                         new XAttribute("hreflang", alt.Language),
-                        new XAttribute("href", alt.Url)
+                        new XAttribute("href", EscapeUrl(alt.Url))
                     )));
 
                 root.Add(urlElement);
@@ -54,5 +55,13 @@ namespace softaware.Sitemap
             var document = new XDocument(root);
             return document.ToString();
         }
+
+        /// <summary>
+        /// Escapes a URL while preserving existing escape sequences, so that URLs which are
+        /// already encoded (e.g. by Url.Action) are not encoded twice.
+        /// </summary>
+        private static string EscapeUrl(string url)
+            // EscapeUriString turns every '%' into "%25"; revert that where it was part of a valid escape sequence.
+            => Regex.Replace(Uri.EscapeUriString(url), "%25([0-9A-Fa-f]{2})", "%$1");
     }
 }

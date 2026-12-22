@@ -10,7 +10,7 @@ namespace softaware.Sitemap
         {
             if (string.IsNullOrWhiteSpace(url))
             {
-                throw new ArgumentNullException($"{nameof(url)} cannot be null");
+                throw new ArgumentNullException(nameof(url), "The URL must not be null or empty.");
             }
 
             this.Url = url;
@@ -24,13 +24,15 @@ namespace softaware.Sitemap
 
         public static IEnumerable<SitemapNode> FromLocalized(IEnumerable<LocalizedSitemapNode> nodes)
         {
-            var alternates = nodes.Select(n => (n.Language, n.Node.Url)).ToList();
-            foreach (var node in nodes)
+            // Enumerate only once: a lazy enumerable could create new node instances each time.
+            var localizedNodes = nodes.ToList();
+            var alternates = localizedNodes.Select(n => (n.Language, n.Node.Url)).ToList();
+            foreach (var node in localizedNodes)
             {
                 node.Node.Alternates = alternates;
             }
 
-            return nodes.Select(n => n.Node).ToList();
+            return localizedNodes.Select(n => n.Node).ToList();
         }
 
         public static IEnumerable<SitemapNode> FromLocalized(IEnumerable<string> languages, Func<string, SitemapNode> nodeSelector)
